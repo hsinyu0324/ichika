@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>甜點預購｜每週五截單</title>
+<style>
+:root{--cream:#FBF6EE;--cream2:#F4EADB;--paper:#FFFDF9;--line:#EADCC7;--cocoa:#5A3825;--cocoa2:#8B6249;--cocoa3:#BC9A84;--cherry:#C2364B;--cherry2:#F7DCDF;--pista:#7DA25C;--pista2:#E4EEDA;--gold:#C9973A;--gold2:#F7EBCF;--ink:#3A2517;--muted:#8E786A;
+--serif:"Noto Serif TC","Songti TC",serif;--sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:var(--sans);background:var(--cream);color:var(--ink);font-size:15px;line-height:1.55;background-image:radial-gradient(rgba(139,98,73,.07) 1px,transparent 1.2px);background-size:18px 18px}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px 120px}
+.hero{background:var(--cocoa);color:#FFF4E6;margin:0 -14px;padding:22px 20px 20px;border-radius:0 0 26px 26px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-40px;top:-50px;width:160px;height:160px;border-radius:50%;background:rgba(194,54,75,.4)}
+.hero small{letter-spacing:.25em;font-size:11px;color:var(--cocoa3);text-transform:uppercase}
+.hero h1{font-family:var(--serif);margin:2px 0 6px;font-size:24px;letter-spacing:.05em}
+.hero p{margin:0;font-size:13px;color:#E8D2BF;position:relative;z-index:1}
+.cd{margin-top:12px;display:inline-flex;gap:8px;align-items:center;background:rgba(255,255,255,.12);border-radius:20px;padding:6px 14px;font-size:13px;position:relative;z-index:1}
+.cd b{font-family:var(--serif);font-size:16px;color:#fff}
+.notice{background:var(--gold2);color:#7a5512;border-radius:14px;padding:10px 14px;font-size:13px;margin-top:14px}
+.warn{background:var(--cherry2);color:#9b1f33;border-radius:14px;padding:10px 14px;font-size:13px}
+.h2{font-family:var(--serif);font-size:18px;color:var(--cocoa);margin:22px 2px 10px;display:flex;align-items:center;gap:8px}
+.h2 .n{width:24px;height:24px;border-radius:50%;background:var(--cherry);color:#fff;font-family:var(--sans);font-size:13px;display:grid;place-items:center}
+.h2 .sub{font-family:var(--sans);font-size:12px;color:var(--muted);font-weight:400;margin-left:auto}
+.batch{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-bottom:10px}
+.batch .bt{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:8px}
+.batch .bt b{color:var(--cocoa)}
+.dates{display:flex;gap:8px;flex-wrap:wrap}
+.dchip{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:8px 14px;cursor:pointer;text-align:center;min-width:92px}
+.dchip .d{font-family:var(--serif);font-weight:700;font-size:17px;color:var(--cocoa)}
+.dchip .s{font-size:11.5px;color:var(--muted)}
+.dchip.on{border-color:var(--cherry);background:var(--cherry2)}
+.dchip.on .d{color:var(--cherry)}
+.dchip.off{opacity:.45;cursor:not-allowed}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border:1px solid var(--line);background:var(--paper);border-radius:18px;padding:5px 14px;font-size:13.5px;cursor:pointer}
+.tabs button.on{background:var(--cocoa);color:#fff;border-color:var(--cocoa)}
+.item{display:flex;gap:12px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:10px;position:relative}
+.item.dis{opacity:.55}
+.thumb{width:88px;height:88px;border-radius:14px;flex:none;display:grid;place-items:center;font-size:40px;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.item .bd{flex:1;min-width:0;display:flex;flex-direction:column}
+.item .nm{font-family:var(--serif);font-weight:700;font-size:16px;color:var(--cocoa)}
+.item .ds{font-size:12.5px;color:var(--muted);margin:2px 0 4px}
+.tags{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
+.tag{font-size:11px;line-height:18px;padding:0 7px;border-radius:9px;background:var(--cream2);color:var(--cocoa2)}
+.tag.red{background:var(--cherry2);color:var(--cherry)}.tag.green{background:var(--pista2);color:#4c6f30}.tag.gold{background:var(--gold2);color:#8a6012}
+.row{display:flex;align-items:center;gap:8px;margin-top:auto;flex-wrap:wrap}
+.price{font-family:var(--serif);font-weight:700;color:var(--cherry);font-size:17px}
+select.spec{border:1px solid var(--line);border-radius:10px;padding:4px 8px;background:#fff;font-size:13px;max-width:150px}
+.step{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#fff;margin-left:auto}
+.step button{border:0;background:none;width:32px;height:32px;font-size:18px;cursor:pointer;color:var(--cocoa)}
+.step button:disabled{opacity:.3}
+.step span{min-width:22px;text-align:center;font-weight:700}
+.add{margin-left:auto;border:0;background:var(--cocoa);color:#fff;border-radius:18px;padding:6px 16px;cursor:pointer;font-size:13.5px}
+.add:disabled{background:var(--cocoa3);cursor:not-allowed}
+.left{font-size:12px;color:var(--pista);font-weight:700}.left.low{color:var(--cherry)}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:50;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(255,253,249,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+.bar .in{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.bar .tt{flex:1}.bar .tt b{font-family:var(--serif);font-size:19px;color:var(--cherry)}.bar .tt div{font-size:12px;color:var(--muted)}
+.btn{border:0;background:var(--cherry);color:#fff;border-radius:24px;padding:11px 22px;font-weight:700;cursor:pointer;font-size:15px}
+.btn:disabled{background:var(--cocoa3)}
+.btn.ghost{background:transparent;border:1.5px solid var(--cocoa);color:var(--cocoa)}
+.btn.green{background:#06C755}
+.btn.block{width:100%}
+.mask{position:fixed;inset:0;background:rgba(58,37,23,.45);z-index:100;display:none;align-items:flex-end;justify-content:center}
+.mask.on{display:flex}
+.sheet{background:var(--cream);width:100%;max-width:560px;max-height:94vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom));animation:up .2s ease}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+.sheet .sh{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.sheet .sh h3{flex:1;margin:0;font-family:var(--serif);color:var(--cocoa);font-size:19px}
+.x{border:0;background:var(--cream2);width:34px;height:34px;border-radius:50%;font-size:18px;cursor:pointer}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.ln{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line)}
+.ln:last-child{border-bottom:0}
+.ln .g{flex:1;min-width:0}
+.sum{display:flex;justify-content:space-between;font-size:14px;padding:3px 0}
+.sum.t{font-weight:700;font-size:17px;color:var(--cocoa);border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
+.f{display:block;font-size:13px;color:var(--muted);margin-bottom:10px}
+.f .req{color:var(--cherry)}
+.inp{width:100%;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;font-size:15px;margin-top:4px}
+.inp:focus{outline:2px solid var(--cherry2);border-color:var(--cherry)}
+.radios{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.radios label{flex:1;min-width:120px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff;cursor:pointer;font-size:14px;color:var(--ink)}
+.radios label.on{border-color:var(--cherry);background:var(--cherry2)}
+.radios label.off{opacity:.45;cursor:not-allowed}
+.radios input{display:none}
+.chk{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chk label{border:1px solid var(--line);border-radius:16px;padding:4px 12px;background:#fff;font-size:13px;cursor:pointer;color:var(--ink)}
+.chk label.on{background:var(--cocoa);color:#fff;border-color:var(--cocoa)}
+.chk input{display:none}
+.ok{text-align:center;padding:10px 0}
+.ok .big{font-size:54px}
+.oid{font-family:var(--serif);font-size:26px;color:var(--cherry);font-weight:700;letter-spacing:.06em}
+.foot{text-align:center;color:var(--muted);font-size:12px;margin-top:28px}
+.foot a{color:var(--cocoa2);cursor:pointer;text-decoration:underline}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--cocoa);color:#fff;padding:9px 18px;border-radius:20px;font-size:13.5px;z-index:200;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+.loading{text-align:center;padding:60px 0;color:var(--muted)}
+table.adm{width:100%;border-collapse:collapse;font-size:13px}
+.adm th,.adm td{padding:6px 4px;border-bottom:1px dashed var(--line);text-align:left}
+.adm input[type=number],.adm input[type=text]{width:64px;border:1px solid var(--line);border-radius:8px;padding:4px 6px}
+.small{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="loading">載入中…</div></div>
+<div class="bar" id="bar" style="display:none"></div>
+<div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   ★ 設定：貼上 Google Apps Script「網頁應用程式」網址
+   留空＝示範模式（資料存在這台手機的瀏覽器，可用頁尾的「店家設定」試玩）
+   ============================================================ */
+const API_URL = '';
+
+/* ---------------- 示範資料（接上試算表後以試算表為準） ---------------- */
+const DEMO_CFG = {
+  settings:{
+    shop:'男友餅乾', tagline:'手作奶油夾心餅乾與小甜點・每週限量',
+    cutoffDay:5, cutoffTime:'23:59', shipDays:[6,0], weeksAhead:2, closed:['2026-12-26'], dayCap:12,
+    paused:false, pauseMsg:'本週暫停接單，下週見！',
+    pickup:'新竹市東區（訂單成立後私訊告知地址）', pickupTime:'13:00–18:00',
+    shipFeeAmb:100, shipFeeCold:180, freeShip:1500, depositRate:1,
+    bankInfo:'（示範）中華郵政 700｜帳號 0000-000-000000｜戶名 王小明',
+    oaId:'@yourshop', notice:'週五 23:59 截單，週六、日出貨／自取。轉帳後請回傳末五碼，完成付款才算訂單成立。'
+  },
+  products:[
+    {id:'K01',name:'經典香草奶油夾心',desc:'法式奶油酥餅＋香草籽奶油霜',cat:'奶油夾心',specs:[{n:'6入盒',p:380},{n:'12入盒',p:720}],limit:20,on:true,days:[],keep:'常溫',allergens:['麩質','奶','蛋'],img:'',emoji:'🍪',color:'#F7EBCF'},
+    {id:'K02',name:'伯爵茶奶油夾心',desc:'伯爵茶餅乾＋蜂蜜奶油霜',cat:'奶油夾心',specs:[{n:'6入盒',p:400},{n:'12入盒',p:760}],limit:15,on:true,days:[],keep:'常溫',allergens:['麩質','奶','蛋'],img:'',emoji:'🍪',color:'#F4EADB'},
+    {id:'K03',name:'抹茶白巧夾心',desc:'宇治抹茶＋白巧克力甘納許',cat:'奶油夾心',specs:[{n:'6入盒',p:420}],limit:12,on:true,days:[],keep:'常溫',allergens:['麩質','奶','蛋'],img:'',emoji:'🍵',color:'#E4EEDA'},
+    {id:'K04',name:'開心果覆盆子夾心',desc:'季節限定・開心果奶油霜＋覆盆子果醬',cat:'奶油夾心',specs:[{n:'6入盒',p:480}],limit:8,on:true,days:[],keep:'常溫',allergens:['麩質','奶','蛋','堅果'],img:'',emoji:'💚',color:'#E4EEDA'},
+    {id:'C01',name:'可可海鹽曲奇',desc:'70% 黑巧克力＋片鹽',cat:'餅乾',specs:[{n:'12片罐',p:360}],limit:15,on:true,days:[],keep:'常溫',allergens:['麩質','奶','蛋'],img:'',emoji:'🍫',color:'#E8D8CA'},
+    {id:'F01',name:'焦化奶油費南雪',desc:'外酥內濕潤的經典小點',cat:'常溫小點',specs:[{n:'6入盒',p:420}],limit:10,on:true,days:[],keep:'常溫',allergens:['麩質','奶','蛋','堅果'],img:'',emoji:'🧈',color:'#F7EBCF'},
+    {id:'B01',name:'經典巴斯克乳酪',desc:'焦香外皮、綿密內餡',cat:'蛋糕',specs:[{n:'4吋',p:480},{n:'6吋',p:880}],limit:4,on:true,days:[6],keep:'冷藏限自取',allergens:['麩質','奶','蛋'],img:'',emoji:'🍰',color:'#F7DCDF'},
+    {id:'P01',name:'草莓鮮奶油蛋糕',desc:'冬季限定・大湖草莓',cat:'蛋糕',specs:[{n:'6吋',p:980}],limit:3,on:false,days:[6],keep:'冷藏限自取',allergens:['麩質','奶','蛋'],img:'',emoji:'🍓',color:'#F7DCDF'},
+  ]
+};
+
+/* ---------------- 時間：一律以台灣時間計算 ---------------- */
+const WK='日一二三四五六';
+const p2=n=>String(n).padStart(2,'0');
+function twNow(){const d=new Date();return new Date(d.getTime()+(480+d.getTimezoneOffset())*60000)}
+const ymd=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+const md=s=>{const [y,m,d]=s.split('-').map(Number);return `${m}/${d}`};
+const wdOf=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).getDay()};
+const money=n=>'$'+Math.round(n).toLocaleString('en-US');
+/* 批次：每個「截單時間點」一批，截單後的指定星期為出貨日 */
+function getBatches(s,now){
+  const [hh,mm]=String(s.cutoffTime||'23:59').split(':').map(Number);
+  const c=new Date(now);c.setHours(hh,mm,59,0);
+  c.setDate(c.getDate()+((s.cutoffDay-c.getDay()+7)%7));
+  if(c<now)c.setDate(c.getDate()+7);
+  const out=[];
+  for(let k=0;k<(s.weeksAhead||1);k++){
+    const ck=new Date(c);ck.setDate(c.getDate()+7*k);
+    const dates=[];
+    for(let i=1;i<=7;i++){const d=new Date(ck);d.setDate(ck.getDate()+i);const y=ymd(d);if(s.shipDays.includes(d.getDay())&&!(s.closed||[]).includes(y))dates.push(y)}
+    if(dates.length)out.push({key:ymd(ck),cutoff:ck,dates});
+  }
+  return out;
+}
+
+/* ---------------- 資料層：示範模式 / 試算表模式 ---------------- */
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(_){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
+let MEM_ORDERS=null;
+function demoOrders(){if(MEM_ORDERS)return MEM_ORDERS;MEM_ORDERS=LS.get('lc_demo_orders',null);
+  if(!MEM_ORDERS){ // 預先放幾筆示範訂單，讓剩餘數量有變化
+    const b=getBatches(demoCfg().settings,twNow());MEM_ORDERS=[];
+    if(b[0]){const k=b[0].key,d=b[0].dates[0];
+      MEM_ORDERS.push({id:'DEMO-1',batch:k,date:d,items:[{id:'K01',spec:'6入盒',qty:6},{id:'B01',spec:'6吋',qty:3}],status:'待付款'});
+      MEM_ORDERS.push({id:'DEMO-2',batch:k,date:d,items:[{id:'K04',spec:'6入盒',qty:8},{id:'F01',spec:'6入盒',qty:4}],status:'已付款'});}
+    LS.set('lc_demo_orders',MEM_ORDERS)}
+  return MEM_ORDERS}
+function demoCfg(){return LS.get('lc_demo_cfg',null)||JSON.parse(JSON.stringify(DEMO_CFG))}
+function aggregate(orders){const sold={},day={};orders.filter(o=>o.status!=='已取消').forEach(o=>{sold[o.batch]=sold[o.batch]||{};o.items.forEach(i=>sold[o.batch][i.id]=(sold[o.batch][i.id]||0)+i.qty);day[o.date]=(day[o.date]||0)+1});return{sold,day}}
+async function loadConfig(){
+  if(!API_URL){const c=demoCfg();const a=aggregate(demoOrders());return{...c,sold:a.sold,dayCount:a.day,demo:true}}
+  const r=await fetch(API_URL+'?action=config&t='+Date.now());const j=await r.json();if(!j.ok)throw new Error(j.msg||'讀取失敗');return j;
+}
+async function submitOrder(payload){
+  if(!API_URL){ // 示範：前端驗證後寫入本機
+    const chk=validate(payload,CFG);if(chk)return{ok:false,msg:chk};
+    const o=demoOrders();const n=o.filter(x=>x.batch===payload.batch).length+1;
+    const id='A'+payload.batch.slice(5).replace('-','')+'-'+p2(n);
+    const t=calc(payload.items,payload.method,CFG);
+    o.push({id,batch:payload.batch,date:payload.date,items:payload.items,status:'待付款'});LS.set('lc_demo_orders',o);
+    return{ok:true,id,subtotal:t.sub,ship:t.ship,total:t.total,pay:t.pay};
+  }
+  const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+  return await r.json();
+}
+
+/* ---------------- 計價與驗證（後台 Apps Script 也會再驗一次） ---------------- */
+function pmap(cfg){return Object.fromEntries(cfg.products.map(p=>[p.id,p]))}
+function calc(items,method,cfg){const s=cfg.settings,P=pmap(cfg);
+  const sub=items.reduce((a,i)=>{const p=P[i.id];const sp=p.specs.find(x=>x.n===i.spec)||p.specs[0];return a+sp.p*i.qty},0);
+  let ship=0;if(method==='宅配'){const cold=items.some(i=>P[i.id].keep.startsWith('冷藏'));ship=cold?s.shipFeeCold:s.shipFeeAmb;if(s.freeShip>0&&sub>=s.freeShip)ship=0}
+  const total=sub+ship;return{sub,ship,total,pay:Math.round(total*(s.depositRate||1))}}
+function remaining(pid,batch){const p=pmap(CFG)[pid];const sold=(CFG.sold[batch]||{})[pid]||0;return Math.max(0,p.limit-sold)}
+function inCart(pid){return cart.lines.filter(l=>l.id===pid).reduce((a,l)=>a+l.qty,0)}
+function dateFull(d){return CFG.settings.dayCap>0&&(CFG.dayCount[d]||0)>=CFG.settings.dayCap}
+function validate(pl,cfg){const s=cfg.settings,P=pmap(cfg);
+  if(s.paused)return s.pauseMsg||'目前暫停接單';
+  const b=getBatches(s,twNow()).find(x=>x.key===pl.batch);if(!b)return'此批次已截單，請重新選擇出貨日';
+  if(!b.dates.includes(pl.date))return'出貨日不在可選範圍';
+  if(s.dayCap>0&&(cfg.dayCount[pl.date]||0)>=s.dayCap)return md(pl.date)+' 已額滿';
+  if(!pl.items.length)return'購物車是空的';
+  const need={};pl.items.forEach(i=>need[i.id]=(need[i.id]||0)+i.qty);
+  for(const[id,q]of Object.entries(need)){const p=P[id];if(!p||!p.on)return'有品項已下架，請重新整理';
+    if(p.days.length&&!p.days.includes(wdOf(pl.date)))return`${p.name} 只在週${p.days.map(d=>WK[d]).join('、')}出貨`;
+    const left=p.limit-((cfg.sold[pl.batch]||{})[id]||0);if(q>left)return`${p.name} 本批只剩 ${Math.max(0,left)} 份`;}
+  if(pl.method==='宅配'&&pl.items.some(i=>P[i.id].keep==='冷藏限自取'))return'購物車有限自取的冷藏品項，無法宅配';
+  return'';}
+
+/* ---------------- 狀態與畫面 ---------------- */
+let CFG=null,BATCHES=[],cat='全部';
+let cart={batch:'',date:'',lines:[],method:'自取'};
+const $=id=>document.getElementById(id);
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
+function cdText(c){const ms=c-twNow();if(ms<=0)return'已截單';const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);return(d?d+' 天 ':'')+h+' 小時 '+m+' 分'}
+
+async function boot(){
+  try{CFG=await loadConfig()}catch(e){$('app').innerHTML=`<div class="loading">讀取商品失敗，請稍後再試<br><small>${e.message}</small></div>`;return}
+  document.title=CFG.settings.shop+'｜甜點預購';
+  BATCHES=getBatches(CFG.settings,twNow());
+  const saved=LS.get('lc_cart',null);
+  if(saved&&BATCHES.some(b=>b.key===saved.batch))cart=saved;
+  if(!cart.batch||!BATCHES.some(b=>b.key===cart.batch)){const b=BATCHES.find(b=>b.dates.some(d=>!dateFull(d)));cart={batch:b?b.key:'',date:b?b.dates.find(d=>!dateFull(d)):'',lines:[],method:'自取'}}
+  // 移除已下架或不存在的品項
+  const P=pmap(CFG);cart.lines=cart.lines.filter(l=>P[l.id]&&P[l.id].on);
+  render();
+}
+function saveCart(){LS.set('lc_cart',cart)}
+function render(){
+  const s=CFG.settings,P=pmap(CFG);const b=BATCHES.find(x=>x.key===cart.batch);
+  const cats=['全部',...new Set(CFG.products.filter(p=>p.on).map(p=>p.cat))];
+  const list=CFG.products.filter(p=>p.on&&(cat==='全部'||p.cat===cat));
+  let h=`<div class="hero"><small>Weekly Pre-order</small><h1>${s.shop}</h1><p>${s.tagline||''}</p>
+   ${b&&!s.paused?`<div class="cd">⏰ 本批截單倒數 <b id="cd">${cdText(b.cutoff)}</b></div>`:''}</div>
+   ${s.notice?`<div class="notice">📣 ${s.notice}</div>`:''}
+   ${CFG.demo?`<div class="notice" style="background:var(--pista2);color:#4c6f30">🧪 示範模式：訂單只存在這台裝置。頁尾可開「店家設定」調整截單日、庫存與上下架。</div>`:''}`;
+  if(s.paused){h+=`<div class="warn" style="margin-top:14px">🔒 ${s.pauseMsg||'目前暫停接單'}</div>`}
+  else{
+   h+=`<div class="h2"><span class="n">1</span>選擇出貨／取貨日<span class="sub">週${WK[s.cutoffDay]} ${s.cutoffTime} 截單</span></div>`;
+   h+=BATCHES.map(bt=>`<div class="batch"><div class="bt"><span>${bt===BATCHES[0]?'<b>本批</b>':'<b>下一批</b>'}・截單 ${md(ymd(bt.cutoff))}（${WK[bt.cutoff.getDay()]}）${s.cutoffTime}</span></div><div class="dates">${bt.dates.map(d=>{const full=dateFull(d);const on=cart.batch===bt.key&&cart.date===d;return `<div class="dchip ${on?'on':''} ${full?'off':''}" data-date="${d}" data-batch="${bt.key}"><div class="d">${md(d)}（${WK[wdOf(d)]}）</div><div class="s">${full?'已額滿':s.dayCap>0?`剩 ${s.dayCap-(CFG.dayCount[d]||0)} 單`:'可預訂'}</div></div>`}).join('')}</div></div>`).join('')||'<div class="warn">近期沒有可預訂的出貨日</div>';
+   if(s.closed&&s.closed.length)h+=`<div class="small" style="margin:-2px 4px 0">公休：${s.closed.map(d=>md(d)+'（'+WK[wdOf(d)]+'）').join('、')}</div>`;
+   h+=`<div class="h2"><span class="n">2</span>選擇甜點<span class="sub">${cart.date?md(cart.date)+' 出貨的剩餘量':''}</span></div><div class="tabs">${cats.map(c=>`<button class="${c===cat?'on':''}" data-cat="${c}">${c}</button>`).join('')}</div>`;
+   h+=list.map(p=>{const left=remaining(p.id,cart.batch)-inCart(p.id);const dayOK=!p.days.length||!cart.date||p.days.includes(wdOf(cart.date));
+     const soldout=remaining(p.id,cart.batch)<=0;const q=inCart(p.id);
+     const reason=soldout?'本批已售完':!dayOK?`僅週${p.days.map(d=>WK[d]).join('、')}出貨`:'';
+     return `<div class="item ${reason?'dis':''}"><div class="thumb" style="background:${p.color||'#F4EADB'}">${p.img?`<img src="${p.img}" alt="" loading="lazy">`:(p.emoji||'🍰')}</div><div class="bd">
+      <div class="nm">${p.name}</div><div class="ds">${p.desc||''}</div>
+      <div class="tags"><span class="tag ${p.keep==='常溫'?'gold':'red'}">${p.keep}</span>${p.allergens.map(a=>`<span class="tag">${a}</span>`).join('')}${reason?`<span class="tag red">${reason}</span>`:`<span class="left ${left<=3?'low':''}">本批剩 ${left} 份</span>`}</div>
+      <div class="row">${p.specs.length>1?`<select class="spec" data-spec="${p.id}">${p.specs.map(x=>`<option value="${x.n}">${x.n}｜${money(x.p)}</option>`).join('')}</select>`:`<span class="price">${money(p.specs[0].p)}</span><span class="small">${p.specs[0].n}</span>`}
+      <button class="add" data-add="${p.id}" ${reason||left<=0?'disabled':''}>${q?`加入（已 ${q}）`:'加入'}</button></div></div></div>`}).join('')||'<div class="loading">這個分類目前沒有上架品項</div>';
+  }
+  h+=`<div class="foot">${s.shop} · 每週限量手作<br>${CFG.demo?'<a data-act="admin">店家設定（示範）</a>　':''}<a data-act="rules">訂購須知</a></div>`;
+  $('app').innerHTML=h;renderBar();
+}
+function renderBar(){const n=cart.lines.reduce((a,l)=>a+l.qty,0);const bar=$('bar');
+  if(!n||CFG.settings.paused){bar.style.display='none';return}
+  const t=calc(cart.lines,cart.method,CFG);
+  bar.style.display='block';bar.innerHTML=`<div class="in"><div class="tt"><b>${money(t.sub)}</b><div>${n} 件・${md(cart.date)}（${WK[wdOf(cart.date)]}）出貨</div></div><button class="btn" data-act="checkout">去結帳 →</button></div>`}
+
+function openSheet(h){$('sheet').innerHTML=h;$('mask').classList.add('on');document.body.style.overflow='hidden'}
+function closeSheet(){$('mask').classList.remove('on');document.body.style.overflow=''}
+
+function checkoutHTML(){
+  const s=CFG.settings,P=pmap(CFG);const t=calc(cart.lines,cart.method,CFG);
+  const coldOnly=cart.lines.some(l=>P[l.id].keep==='冷藏限自取');
+  if(coldOnly&&cart.method==='宅配')cart.method='自取';
+  const f=cart.form||{};
+  const al=new Set((f.allergy||[]));
+  const hit=cart.lines.filter(l=>P[l.id].allergens.some(a=>al.has(a)));
+  return `<div class="sh"><h3>確認訂單</h3><button class="x" data-act="close">×</button></div>
+  <div class="card"><div class="small" style="margin-bottom:4px">出貨日 <b style="color:var(--cocoa)">${md(cart.date)}（${WK[wdOf(cart.date)]}）</b>・本批截單 ${md(cart.batch)} ${s.cutoffTime}</div>
+   ${cart.lines.map((l,i)=>{const p=P[l.id],sp=p.specs.find(x=>x.n===l.spec);const left=remaining(l.id,cart.batch)-inCart(l.id);return `<div class="ln"><div class="g"><b>${p.name}</b><div class="small">${l.spec}｜${money(sp.p)}</div></div><div class="step"><button data-dec="${i}">−</button><span>${l.qty}</span><button data-inc="${i}" ${left<=0?'disabled':''}>＋</button></div><div style="width:64px;text-align:right" class="price">${money(sp.p*l.qty)}</div></div>`}).join('')}</div>
+  <div class="card"><div class="f">取貨方式<div class="radios">
+   <label class="${cart.method==='自取'?'on':''}"><input type="radio" name="m" value="自取" ${cart.method==='自取'?'checked':''}>🏠 自取<div class="small">${s.pickup}<br>${s.pickupTime||''}</div></label>
+   <label class="${cart.method==='宅配'?'on':''} ${coldOnly?'off':''}"><input type="radio" name="m" value="宅配" ${cart.method==='宅配'?'checked':''} ${coldOnly?'disabled':''}>🚚 宅配<div class="small">${coldOnly?'購物車含限自取品項':`常溫 ${money(s.shipFeeAmb)}／冷藏 ${money(s.shipFeeCold)}${s.freeShip>0?`<br>滿 ${money(s.freeShip)} 免運`:''}`}</div></label></div></div>
+   <label class="f">姓名 <span class="req">*</span><input class="inp" data-f="name" value="${f.name||''}" autocomplete="name"></label>
+   <label class="f">手機 <span class="req">*</span><input class="inp" data-f="phone" inputmode="tel" value="${f.phone||''}" placeholder="09xx-xxx-xxx" autocomplete="tel"></label>
+   <label class="f">LINE 暱稱 <span class="req">*</span><input class="inp" data-f="line" value="${f.line||''}" placeholder="方便對帳與通知"></label>
+   ${cart.method==='宅配'?`<label class="f">收件地址 <span class="req">*</span><input class="inp" data-f="addr" value="${f.addr||''}" autocomplete="street-address"></label>`:''}
+   <div class="f">過敏／不吃的成分<div class="chk">${['堅果','麩質','奶','蛋','酒精'].map(a=>`<label class="${al.has(a)?'on':''}"><input type="checkbox" data-al="${a}" ${al.has(a)?'checked':''}>${a}</label>`).join('')}</div></div>
+   ${hit.length?`<div class="warn" style="margin-bottom:10px">⚠ ${hit.map(l=>P[l.id].name).join('、')} 含有您勾選的過敏成分，請確認是否仍要訂購。</div>`:''}
+   <label class="f">備註<textarea class="inp" rows="2" data-f="note" placeholder="例：送禮需要提袋">${f.note||''}</textarea></label></div>
+  <div class="card"><div class="sum"><span>商品小計</span><span>${money(t.sub)}</span></div><div class="sum"><span>運費</span><span>${t.ship?money(t.ship):'免運'}</span></div>
+   <div class="sum t"><span>總計</span><span class="price">${money(t.total)}</span></div>${s.depositRate<1?`<div class="sum"><span>應先付訂金（${Math.round(s.depositRate*100)}%）</span><b>${money(t.pay)}</b></div>`:''}</div>
+  <label class="f" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="agree" ${f.agree?'checked':''} style="margin-top:4px"><span>我已閱讀訂購須知：截單後恕不更改品項；轉帳完成並回傳末五碼後訂單才成立。</span></label>
+  <div id="err"></div>
+  <button class="btn block" data-act="submit">送出訂單 ${money(s.depositRate<1?t.pay:t.total)}</button>`;
+}
+function readForm(){const f=cart.form||{};document.querySelectorAll('#sheet [data-f]').forEach(e=>f[e.dataset.f]=e.value.trim());f.allergy=[...document.querySelectorAll('#sheet [data-al]:checked')].map(e=>e.dataset.al);const a=$('agree');if(a)f.agree=a.checked;cart.form=f;saveCart();return f}
+
+async function doSubmit(btn){
+  const f=readForm();const err=$('err');
+  const miss=[];if(!f.name)miss.push('姓名');if(!/^09\d{2}-?\d{3}-?\d{3}$/.test(f.phone||''))miss.push('正確手機');if(!f.line)miss.push('LINE 暱稱');if(cart.method==='宅配'&&!f.addr)miss.push('地址');
+  if(miss.length){err.innerHTML=`<div class="warn" style="margin-bottom:10px">請填寫：${miss.join('、')}</div>`;return}
+  if(!f.agree){err.innerHTML='<div class="warn" style="margin-bottom:10px">請勾選同意訂購須知</div>';return}
+  btn.disabled=true;btn.textContent='送出中…';
+  const payload={batch:cart.batch,date:cart.date,method:cart.method,items:cart.lines.map(l=>({id:l.id,spec:l.spec,qty:l.qty})),name:f.name,phone:f.phone,line:f.line,addr:cart.method==='宅配'?f.addr:'',allergy:f.allergy.join('、'),note:f.note||''};
+  let r;try{r=await submitOrder(payload)}catch(e){r={ok:false,msg:'網路錯誤，請再試一次'}}
+  if(!r.ok){err.innerHTML=`<div class="warn" style="margin-bottom:10px">${r.msg}</div>`;btn.disabled=false;btn.textContent='再試一次';
+    try{CFG=await loadConfig();BATCHES=getBatches(CFG.settings,twNow())}catch(_){}return}
+  const s=CFG.settings,P=pmap(CFG);
+  const itemsTxt=payload.items.map(i=>`${P[i.id].name}（${i.spec}）×${i.qty}`).join('\n');
+  const msg=`【${s.shop} 訂單】\n訂單編號：${r.id}\n出貨日：${md(cart.date)}（${WK[wdOf(cart.date)]}）${cart.method}\n${itemsTxt}\n應付：${money(r.pay)}\n姓名：${f.name}\n轉帳末五碼：`;
+  const lineUrl=`https://line.me/R/oaMessage/${encodeURIComponent(s.oaId)}/?${encodeURIComponent(msg)}`;
+  cart={batch:cart.batch,date:cart.date,lines:[],method:cart.method,form:{name:f.name,phone:f.phone,line:f.line,addr:f.addr,allergy:f.allergy}};saveCart();
+  openSheet(`<div class="ok"><div class="big">🎉</div><h3 style="font-family:var(--serif);color:var(--cocoa);margin:4px 0">訂單已送出</h3><div class="small">訂單編號</div><div class="oid">${r.id}</div></div>
+   <div class="card"><div class="sum"><span>出貨日</span><b>${md(payload.date)}（${WK[wdOf(payload.date)]}）${payload.method}</b></div><div class="sum"><span>總計</span><b>${money(r.total)}</b></div><div class="sum t"><span>請轉帳</span><span class="price">${money(r.pay)}</span></div></div>
+   <div class="card"><div class="small">匯款資訊</div><div style="margin:4px 0 8px;font-weight:700">${s.bankInfo}</div><button class="btn ghost" data-act="copy" data-t="${encodeURIComponent(s.bankInfo)}" style="padding:6px 14px;font-size:13px">複製帳號</button></div>
+   <div class="notice" style="margin:0 0 12px">轉帳後請按下方按鈕，在 LINE 補上「末五碼」送出，我們確認後就會回覆 💌</div>
+   <a href="${lineUrl}" class="btn green block" style="display:block;text-align:center;text-decoration:none">💬 用 LINE 傳送訂單＋末五碼</a>
+   <button class="btn ghost block" style="margin-top:10px" data-act="done">繼續逛逛</button>`);
+  try{CFG=await loadConfig()}catch(_){}render();
+}
+
+/* ---------------- 示範模式：店家設定 ---------------- */
+function adminHTML(){const c=demoCfg(),s=c.settings;
+  return `<div class="sh"><h3>店家設定（示範）</h3><button class="x" data-act="close">×</button></div>
+  <div class="notice" style="margin:0 0 12px">接上 Google 試算表後，這些設定改在試算表的「設定」「商品」分頁修改，顧客端看不到這個面板。</div>
+  <div class="card"><label class="f">截單星期<select class="inp" id="a_cd">${[...WK].map((w,i)=>`<option value="${i}" ${s.cutoffDay===i?'selected':''}>週${w}</option>`).join('')}</select></label>
+   <label class="f">截單時間<input class="inp" id="a_ct" type="time" value="${s.cutoffTime}"></label>
+   <div class="f">出貨／製作日（截單後）<div class="chk">${[...WK].map((w,i)=>`<label class="${s.shipDays.includes(i)?'on':''}"><input type="checkbox" class="a_sd" value="${i}" ${s.shipDays.includes(i)?'checked':''}>週${w}</label>`).join('')}</div></div>
+   <label class="f">開放預購幾批<input class="inp" id="a_wa" type="number" min="1" max="6" value="${s.weeksAhead}"></label>
+   <label class="f">每日接單上限（0＝不限）<input class="inp" id="a_dc" type="number" min="0" value="${s.dayCap}"></label>
+   <label class="f">公休日期（逗號分隔）<input class="inp" id="a_cl" value="${(s.closed||[]).join(',')}" placeholder="2026-12-26,2027-01-02"></label>
+   <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="a_ps" ${s.paused?'checked':''}> 暫停接單</label></div>
+  <div class="card" style="overflow-x:auto"><table class="adm"><thead><tr><th>上架</th><th>品項</th><th>每批限量</th><th>限星期</th></tr></thead><tbody>
+   ${c.products.map(p=>`<tr><td><input type="checkbox" class="a_on" data-id="${p.id}" ${p.on?'checked':''}></td><td>${p.name}</td><td><input type="number" class="a_lim" data-id="${p.id}" value="${p.limit}" min="0"></td><td><input type="text" class="a_days" data-id="${p.id}" value="${p.days.map(d=>WK[d]).join('')}" placeholder="空＝全部"></td></tr>`).join('')}</tbody></table>
+   <div class="small" style="margin-top:6px">限星期填「六」或「六日」，空白＝所有出貨日都可。</div></div>
+  <button class="btn block" data-act="saveAdmin">儲存並套用</button>
+  <button class="btn ghost block" style="margin-top:10px" data-act="resetDemo">清除示範訂單與設定</button>`}
+function saveAdmin(){const c=demoCfg(),s=c.settings;
+  s.cutoffDay=+$('a_cd').value;s.cutoffTime=$('a_ct').value||'23:59';s.shipDays=[...document.querySelectorAll('.a_sd:checked')].map(e=>+e.value);
+  s.weeksAhead=Math.max(1,+$('a_wa').value||1);s.dayCap=Math.max(0,+$('a_dc').value||0);s.closed=$('a_cl').value.split(/[,，\s]+/).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x));s.paused=$('a_ps').checked;
+  c.products.forEach(p=>{p.on=document.querySelector(`.a_on[data-id="${p.id}"]`).checked;p.limit=Math.max(0,+document.querySelector(`.a_lim[data-id="${p.id}"]`).value||0);
+    p.days=[...document.querySelector(`.a_days[data-id="${p.id}"]`).value].map(ch=>WK.indexOf(ch)).filter(i=>i>=0)});
+  if(!s.shipDays.length){toast('至少選一個出貨日');return}
+  LS.set('lc_demo_cfg',c);closeSheet();cart.lines=[];cart.batch='';saveCart();boot();toast('設定已套用');}
+
+/* ---------------- 事件 ---------------- */
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-date],[data-cat],[data-add],[data-act],[data-inc],[data-dec]');if(!t)return;const d=t.dataset;
+  if(d.date){if(t.classList.contains('off'))return toast('這天已額滿');
+    if(cart.lines.length&&d.batch!==cart.batch){if(!confirm('換到不同批次會清空購物車，確定嗎？'))return;cart.lines=[]}
+    cart.batch=d.batch;cart.date=d.date;
+    const P=pmap(CFG);const bad=cart.lines.filter(l=>P[l.id].days.length&&!P[l.id].days.includes(wdOf(cart.date)));
+    if(bad.length){cart.lines=cart.lines.filter(l=>!bad.includes(l));toast(`${bad.map(l=>P[l.id].name).join('、')} 這天不出貨，已移出購物車`)}
+    saveCart();render();return}
+  if(d.cat){cat=d.cat;render();return}
+  if(d.add){const p=pmap(CFG)[d.add];if(!cart.date)return toast('請先選擇出貨日');
+    const sel=document.querySelector(`[data-spec="${p.id}"]`);const spec=sel?sel.value:p.specs[0].n;
+    if(remaining(p.id,cart.batch)-inCart(p.id)<=0)return toast('本批已沒有餘量');
+    const l=cart.lines.find(x=>x.id===p.id&&x.spec===spec);if(l)l.qty++;else cart.lines.push({id:p.id,spec,qty:1});
+    saveCart();render();toast(`已加入 ${p.name}（${spec}）`);return}
+  if(d.inc!==undefined){readForm();const l=cart.lines[+d.inc];if(remaining(l.id,cart.batch)-inCart(l.id)>0)l.qty++;saveCart();openSheet(checkoutHTML());renderBar();return}
+  if(d.dec!==undefined){readForm();const l=cart.lines[+d.dec];l.qty--;if(l.qty<=0)cart.lines.splice(+d.dec,1);saveCart();renderBar();if(!cart.lines.length){closeSheet();render();return}openSheet(checkoutHTML());return}
+  const a=d.act;
+  if(a==='checkout'){openSheet(checkoutHTML());return}
+  if(a==='close'){readForm();closeSheet();render();return}
+  if(a==='done'){closeSheet();render();return}
+  if(a==='submit'){doSubmit(t);return}
+  if(a==='copy'){const v=decodeURIComponent(d.t);try{await navigator.clipboard.writeText(v);toast('已複製')}catch(_){toast('請長按文字複製')}return}
+  if(a==='admin'){openSheet(adminHTML());return}
+  if(a==='saveAdmin'){saveAdmin();return}
+  if(a==='resetDemo'){try{localStorage.removeItem('lc_demo_orders');localStorage.removeItem('lc_demo_cfg');localStorage.removeItem('lc_cart')}catch(_){}MEM_ORDERS=null;cart={batch:'',date:'',lines:[],method:'自取'};closeSheet();boot();toast('已重設示範資料');return}
+  if(a==='rules'){const s=CFG.settings;openSheet(`<div class="sh"><h3>訂購須知</h3><button class="x" data-act="close">×</button></div><div class="card" style="line-height:1.9">
+   ・每週${WK[s.cutoffDay]} ${s.cutoffTime} 截單，截單後的週${s.shipDays.map(d=>WK[d]).join('、')}製作出貨／自取。<br>
+   ・每款甜點每批限量，售完即止；可預訂未來 ${s.weeksAhead} 批。<br>
+   ・送出後請於 24 小時內轉帳並回傳末五碼，逾時訂單自動取消。<br>
+   ・冷藏蛋糕僅限自取；宅配常溫 ${money(s.shipFeeAmb)}、冷藏 ${money(s.shipFeeCold)}${s.freeShip>0?`，滿 ${money(s.freeShip)} 免運`:''}。<br>
+   ・手作甜點無添加防腐劑，請依標示保存並盡早食用。<br>
+   ・工作室同時處理堅果、麩質、奶、蛋，嚴重過敏者請先私訊詢問。</div>`);return}
+});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.name==='m'){readForm();cart.method=t.value;saveCart();openSheet(checkoutHTML());renderBar()}
+  if(t.dataset.al!==undefined){readForm();openSheet(checkoutHTML())}
+  if(t.classList.contains('a_sd'))t.parentElement.classList.toggle('on',t.checked);
+});
+$('mask').addEventListener('click',e=>{if(e.target.id==='mask'){readForm();closeSheet();render()}});
+setInterval(()=>{const el=$('cd');const b=BATCHES.find(x=>x.key===cart.batch)||BATCHES[0];if(el&&b){el.textContent=cdText(b.cutoff);if(b.cutoff<twNow())boot()}},30000);
+boot();
+</script>
+</body>
+</html>
