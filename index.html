@@ -104,6 +104,7 @@ table.adm{width:100%;border-collapse:collapse;font-size:13px}
 .adm th,.adm td{padding:6px 4px;border-bottom:1px dashed var(--line);text-align:left}
 .adm input[type=number],.adm input[type=text]{width:64px;border:1px solid var(--line);border-radius:8px;padding:4px 6px}
 .small{font-size:12px;color:var(--muted)}
+.spl{max-height:260px;overflow-y:auto;border:1px solid var(--line,#e8dccb);border-radius:12px;background:#fff}.spb{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid #f0e6d8;background:transparent;font:inherit;color:inherit;cursor:pointer}.spb.on{background:#f6e3de}
 </style>
 </head>
 <body>
@@ -358,7 +359,8 @@ function checkoutHTML(){
 /* ---------------- 7-11 取件門市選擇（清單 stores711.json 與本頁放在一起） ---------------- */
 let STORES=null,STORES_ERR=false,STORES_FLAT=null;
 function loadStores(){if(STORES||STORES_ERR===2)return;STORES_ERR=2;fetch('stores711.json?v=1').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{STORES=j;STORES_FLAT=[];Object.entries(j).forEach(([c,ds])=>Object.entries(ds).forEach(([d,ar])=>ar.forEach(x=>STORES_FLAT.push({c,d,no:x[0],name:x[1],addr:x[2]}))));STORES_ERR=false;spRefresh()}).catch(()=>{STORES_ERR=true;spRefresh()})}
-function spOpt(x,sel){return`<option value="${x.no}" ${sel?'selected':''}>${esc(x.name)}門市（${x.no}）${x.addr?'｜'+esc(x.addr.replace(x.c||'','').replace(x.d||'','')):''}</option>`}
+function spOpt(x,sel){return`<button type="button" class="spb${sel?' on':''}" data-spb="${x.no}"><b>${esc(x.name)}門市</b>（${x.no}）<span class="small" style="display:block">${esc(x.addr||'')}</span></button>`}
+function spEmpty(f){return`<div class="small" style="padding:8px">${f.sq?'找不到符合的門市，換個關鍵字試試':'輸入門市名稱、店號或路名，或展開下方用縣市區選'}</div>`}
 function spList(f){const q=String(f.sq||'').trim();let L=[];
   if(q){const k=q.toLowerCase();L=STORES_FLAT.filter(x=>x.no.startsWith(k)||x.name.toLowerCase().includes(k)||x.addr.toLowerCase().includes(k)).slice(0,60)}
   else if(f.sc&&f.sd&&STORES[f.sc]&&STORES[f.sc][f.sd])L=STORES[f.sc][f.sd].map(x=>({c:f.sc,d:f.sd,no:x[0],name:x[1],addr:x[2]}));
@@ -367,9 +369,9 @@ function spHTML(f){loadStores();
   if(STORES_ERR===true)return'<div class="warn">門市清單載入失敗，請重新整理頁面再試一次。</div>';
   if(!STORES)return'<div class="small">門市清單載入中…</div>';
   const cities=Object.keys(STORES),dists=f.sc&&STORES[f.sc]?Object.keys(STORES[f.sc]):[];const L=spList(f);
-  return`<input class="inp" data-sp="q" value="${esc(f.sq||'')}" placeholder="搜尋門市名稱／店號／路名（例：百建、211147）" style="margin-bottom:8px">
-  <div style="display:flex;gap:8px;margin-bottom:8px"><select class="inp" data-sp="c"><option value="">縣市</option>${cities.map(c=>`<option ${f.sc===c?'selected':''}>${c}</option>`).join('')}</select><select class="inp" data-sp="d"><option value="">區</option>${dists.map(d=>`<option ${f.sd===d?'selected':''}>${d}</option>`).join('')}</select></div>
-  <select class="inp" data-sp="s" id="spsel" size="${L.length?Math.min(6,L.length+1):1}">${L.length?L.map(x=>spOpt(x,x.no===f.sno)).join(''):`<option value="">${f.sq?'找不到符合的門市':'請先選縣市和區，或用上面搜尋'}</option>`}</select>
+  return`<input class="inp" data-sp="q" type="search" value="${esc(f.sq||'')}" placeholder="🔍 打字搜尋：門市名稱／店號／路名（例：百建、211147）" autocomplete="off" style="margin-bottom:8px">
+  <div id="spsel" class="spl">${L.length?L.map(x=>spOpt(x,x.no===f.sno)).join(''):spEmpty(f)}</div>
+  <details style="margin-top:8px" ${f.sc&&!f.sq?'open':''}><summary class="small" style="cursor:pointer">或用縣市／區選</summary><div style="display:flex;gap:8px;margin-top:8px"><select class="inp" data-sp="c"><option value="">縣市</option>${cities.map(c=>`<option ${f.sc===c?'selected':''}>${c}</option>`).join('')}</select><select class="inp" data-sp="d"><option value="">區</option>${dists.map(d=>`<option ${f.sd===d?'selected':''}>${d}</option>`).join('')}</select></div></details>
   <div class="small" id="spchosen" style="margin-top:6px">${f.sno?`已選：<b>${esc(f.sname)}門市（${f.sno}）</b><br>${esc(f.saddr||'')}`:'尚未選擇門市'}</div>`}
 function spRefresh(){const e=$('sp');if(e){const f=readForm();e.innerHTML=spHTML(f)}}
 function spInfo(no){return STORES_FLAT.find(x=>x.no===no)}
@@ -474,12 +476,13 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-date
    ・手作甜點無添加防腐劑，請依標示保存並盡早食用。<br>
    ・工作室同時處理堅果、麩質、奶、蛋，嚴重過敏者請先私訊詢問。</div>`);return}
 });
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.sp==='q'&&STORES){const f=cart.form=cart.form||{};f.sq=t.value;const L=spList(f);const s=$('spsel');if(s){s.size=L.length?Math.min(6,L.length+1):1;s.innerHTML=L.length?L.map(x=>spOpt(x,x.no===f.sno)).join(''):`<option value="">${f.sq?'找不到符合的門市':'請先選縣市和區，或用上面搜尋'}</option>`}}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.sp==='q'&&STORES){const f=cart.form=cart.form||{};f.sq=t.value;const L=spList(f);const s=$('spsel');if(s)s.innerHTML=L.length?L.map(x=>spOpt(x,x.no===f.sno)).join(''):spEmpty(f)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-spb]');if(!b||!STORES)return;const x=spInfo(b.dataset.spb);if(!x)return;const f=readForm();f.sno=x.no;f.sname=x.name;f.saddr=x.addr;f.sc=x.c;f.sd=x.d;saveCart();document.querySelectorAll('.spb').forEach(el=>el.classList.toggle('on',el===b));const c=$('spchosen');if(c)c.innerHTML=`已選：<b>${esc(x.name)}門市（${x.no}）</b><br>${esc(x.addr||'')}`});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset&&t.dataset.sp&&t.dataset.sp!=='q'&&STORES){const f=readForm();
     if(t.dataset.sp==='c'){f.sc=t.value;f.sd='';f.sq='';saveCart();spRefresh();return}
     if(t.dataset.sp==='d'){f.sd=t.value;f.sq='';saveCart();spRefresh();return}
-    if(t.dataset.sp==='s'){const x=spInfo(t.value);if(x){f.sno=x.no;f.sname=x.name;f.saddr=x.addr;f.sc=x.c;f.sd=x.d;saveCart();const c=$('spchosen');if(c)c.innerHTML=`已選：<b>${esc(x.name)}門市（${x.no}）</b><br>${esc(x.addr||'')}`}return}}
+  }
   if(t.name==='m'){readForm();cart.method=t.value;saveCart();openSheet(checkoutHTML());renderBar()}
   if(t.dataset.al!==undefined){readForm();openSheet(checkoutHTML())}
   if(t.classList.contains('a_sd'))t.parentElement.classList.toggle('on',t.checked);
