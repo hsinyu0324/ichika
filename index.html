@@ -126,7 +126,7 @@ const DEMO_CFG = {
     cutoffDay:5, cutoffTime:'23:59', shipDays:[6,0], weeksAhead:2, closed:['2026-12-26'], dayCap:12,
     paused:false, pauseMsg:'本週暫停接單，下週見！',
     pickup:'新竹市東區（訂單成立後私訊告知地址）', pickupTime:'13:00–18:00',
-    shipFeeAmb:100, shipFeeCold:180, shipFeeFrozen:220, freeShip:1500, depositRate:1,
+    shipFeeAmb:100, shipFeeCold:180, shipFeeFrozen:220, freeShip:1500, depositRate:1, cvs7Link:'https://myship.7-11.com.tw/', cvsFamiLink:'',
     bankInfo:'（示範）中華郵政 700｜帳號 0000-000-000000｜戶名 王小明',
     oaId:'@yourshop', notice:'週五 23:59 截單，週六、日出貨／自取。轉帳後請回傳末五碼，完成付款才算訂單成立。'
   },
@@ -225,10 +225,11 @@ function lookupHTML(res,f){const orders=res&&res.ok?res.orders:null;
    <div class="small muted" style="margin-top:4px">${STNOTE[o.status]||''}</div></div>`).join('')+'<div class="small" style="text-align:center;margin-top:6px">最多顯示最近 30 筆</div>':''}`}
 /* ---------------- 計價與驗證（後台 Apps Script 也會再驗一次） ---------------- */
 function pmap(cfg){return Object.fromEntries(cfg.products.map(p=>[p.id,p]))}
+const isCvs=m=>String(m||'').startsWith('超商取貨');
 function calc(items,method,cfg){const s=cfg.settings,P=pmap(cfg);
   const sub=items.reduce((a,i)=>{const p=P[i.id];const sp=p.specs.find(x=>x.n===i.spec)||p.specs[0];return a+sp.p*i.qty},0);
   let ship=0;if(method==='宅配'){const fz=items.some(i=>P[i.id].keep.startsWith('冷凍')),cold=items.some(i=>P[i.id].keep.startsWith('冷藏'));ship=fz?(s.shipFeeFrozen??s.shipFeeCold):cold?s.shipFeeCold:s.shipFeeAmb;if(s.freeShip>0&&sub>=s.freeShip)ship=0}
-  const total=sub+ship;return{sub,ship,total,pay:Math.round(total*(s.depositRate||1))}}
+  const total=sub+ship;return{sub,ship,total,pay:isCvs(method)?total:Math.round(total*(s.depositRate||1))}}
 function remaining(pid,batch){const p=pmap(CFG)[pid];const sold=(CFG.sold[batch]||{})[pid]||0;return Math.max(0,p.limit-sold)}
 function inCart(pid){return cart.lines.filter(l=>l.id===pid).reduce((a,l)=>a+l.qty,0)}
 function capOf(d){const b=BATCHES.find(x=>x.dates.includes(d));return b&&b.cap?(b.cap[d]||0):(CFG.settings.dayCap||0)}
@@ -249,6 +250,7 @@ function validate(pl,cfg){const s=cfg.settings,P=pmap(cfg);
     if(p.days.length&&!p.days.includes(wdOf(pl.date)))return`${p.name} 只在週${p.days.map(d=>WK[d]).join('、')}出貨`;
     const left=p.limit-((cfg.sold[pl.batch]||{})[id]||0);if(q>left)return`${p.name} 本批只剩 ${Math.max(0,left)} 份`;}
   if(pl.method==='宅配'&&pl.items.some(i=>P[i.id].keep==='冷藏限自取'))return'購物車有限自取的冷藏品項，無法宅配';
+  if(isCvs(pl.method)&&pl.items.some(i=>P[i.id].keep.startsWith('冷')))return'冷藏／冷凍品項無法使用超商取貨，請改選自取或宅配';
   return'';}
 
 /* ---------------- 狀態與畫面 ---------------- */
@@ -317,7 +319,10 @@ function closeSheet(){$('mask').classList.remove('on');document.body.style.overf
 function checkoutHTML(){
   const s=CFG.settings,P=pmap(CFG);const t=calc(cart.lines,cart.method,CFG);
   const coldOnly=cart.lines.some(l=>P[l.id].keep==='冷藏限自取');
+  const coolAny=cart.lines.some(l=>P[l.id].keep.startsWith('冷'));
   if(coldOnly&&cart.method==='宅配')cart.method='自取';
+  if(coolAny&&isCvs(cart.method))cart.method='自取';
+  if((cart.method==='超商取貨（賣貨便）'&&!s.cvs7Link)||(cart.method==='超商取貨（好賣+）'&&!s.cvsFamiLink))cart.method='自取';
   const f=cart.form||{};
   const al=new Set((f.allergy||[]));
   const hit=cart.lines.filter(l=>P[l.id].allergens.some(a=>al.has(a)));
@@ -326,7 +331,9 @@ function checkoutHTML(){
    ${cart.lines.map((l,i)=>{const p=P[l.id],sp=p.specs.find(x=>x.n===l.spec);const left=remaining(l.id,cart.batch)-inCart(l.id);return `<div class="ln"><div class="g"><b>${p.name}</b><div class="small">${l.spec}｜${money(sp.p)}</div></div><div class="step"><button data-dec="${i}">−</button><span>${l.qty}</span><button data-inc="${i}" ${left<=0?'disabled':''}>＋</button></div><div style="width:64px;text-align:right" class="price">${money(sp.p*l.qty)}</div></div>`}).join('')}</div>
   <div class="card"><div class="f">取貨方式<div class="radios">
    <label class="${cart.method==='自取'?'on':''}"><input type="radio" name="m" value="自取" ${cart.method==='自取'?'checked':''}>🏠 自取<div class="small">${s.pickup}<br>${s.pickupTime||''}</div></label>
-   <label class="${cart.method==='宅配'?'on':''} ${coldOnly?'off':''}"><input type="radio" name="m" value="宅配" ${cart.method==='宅配'?'checked':''} ${coldOnly?'disabled':''}>🚚 宅配<div class="small">${coldOnly?'購物車含限自取品項':`常溫 ${money(s.shipFeeAmb)}／冷藏 ${money(s.shipFeeCold)}${cart.lines.some(l=>P[l.id].keep.startsWith('冷凍'))?`／冷凍 ${money(s.shipFeeFrozen)}`:''}${s.freeShip>0?`<br>滿 ${money(s.freeShip)} 免運`:''}`}</div></label></div></div>
+   <label class="${cart.method==='宅配'?'on':''} ${coldOnly?'off':''}"><input type="radio" name="m" value="宅配" ${cart.method==='宅配'?'checked':''} ${coldOnly?'disabled':''}>🚚 宅配<div class="small">${coldOnly?'購物車含限自取品項':`常溫 ${money(s.shipFeeAmb)}／冷藏 ${money(s.shipFeeCold)}${cart.lines.some(l=>P[l.id].keep.startsWith('冷凍'))?`／冷凍 ${money(s.shipFeeFrozen)}`:''}${s.freeShip>0?`<br>滿 ${money(s.freeShip)} 免運`:''}`}</div></label>
+   ${s.cvs7Link?`<label class="${cart.method==='超商取貨（賣貨便）'?'on':''} ${coolAny?'off':''}"><input type="radio" name="m" value="超商取貨（賣貨便）" ${cart.method==='超商取貨（賣貨便）'?'checked':''} ${coolAny?'disabled':''}>🏪 7-11 賣貨便<div class="small">${coolAny?'冷藏／冷凍品項不適用':'送出後到賣貨便填單付款<br>運費 38 元取貨時另付'}</div></label>`:''}
+   ${s.cvsFamiLink?`<label class="${cart.method==='超商取貨（好賣+）'?'on':''} ${coolAny?'off':''}"><input type="radio" name="m" value="超商取貨（好賣+）" ${cart.method==='超商取貨（好賣+）'?'checked':''} ${coolAny?'disabled':''}>🏪 全家 好賣+<div class="small">${coolAny?'冷藏／冷凍品項不適用':'我們會傳專屬購買連結給你<br>運費取貨時另付'}</div></label>`:''}</div></div>
    <label class="f">姓名 <span class="req">*</span><input class="inp" data-f="name" value="${f.name||''}" autocomplete="name"></label>
    <label class="f">手機 <span class="req">*</span><input class="inp" data-f="phone" inputmode="tel" value="${f.phone||''}" placeholder="09xx-xxx-xxx" autocomplete="tel"></label>
    <label class="f">LINE 暱稱 <span class="req">*</span><input class="inp" data-f="line" value="${f.line||''}" placeholder="方便對帳與通知"></label>
@@ -357,6 +364,18 @@ async function doSubmit(btn){
   const msg=`【${s.shop} 訂單】\n訂單編號：${r.id}\n出貨日：${md(cart.date)}（${WK[wdOf(cart.date)]}）${cart.method}\n${itemsTxt}\n應付：${money(r.pay)}\n姓名：${f.name}\n轉帳末五碼：`;
   const lineUrl=`https://line.me/R/oaMessage/${encodeURIComponent(s.oaId)}/?${encodeURIComponent(msg)}`;
   cart={batch:cart.batch,date:cart.date,lines:[],method:cart.method,form:{name:f.name,phone:f.phone,line:f.line,addr:f.addr,allergy:f.allergy}};saveCart();
+  if(isCvs(payload.method)){const is7=payload.method==='超商取貨（賣貨便）';
+    const msg2=`【${s.shop} 訂單】\n訂單編號：${r.id}\n取貨方式：${payload.method}\n出貨日：${md(cart.date)}\n${itemsTxt}\n商品金額（不含運費）：${money(r.total)}\n姓名：${f.name}`;
+    const lineUrl2=`https://line.me/R/oaMessage/${encodeURIComponent(s.oaId)}/?${encodeURIComponent(msg2)}`;
+    openSheet(`<div class="ok"><div class="big">🎉</div><h3 style="font-family:var(--serif);color:var(--cocoa);margin:4px 0">訂單已送出</h3><div class="small">訂單編號</div><div class="oid">${r.id}</div></div>
+     <div class="card"><div class="sum"><span>取貨方式</span><b>${payload.method}</b></div><div class="sum t"><span>商品金額（不含運費）</span><span class="price">${money(r.total)}</span></div></div>
+     ${is7?`<div class="notice" style="margin:0 0 12px"><b>還差一步：到賣貨便完成下單與付款</b><br>1. 按下方開啟賣貨便賣場<br>2. 名稱填「${r.id}」，單價填 ${r.total}，數量 1<br>3. 選取貨門市、付款（運費 38 元取貨時另付）</div>
+       <div class="flt" style="gap:8px;margin-bottom:10px"><button class="btn ghost" data-act="copy" data-t="${encodeURIComponent(r.id)}" style="flex:1">複製訂單編號</button><button class="btn ghost" data-act="copy" data-t="${encodeURIComponent(String(r.total))}" style="flex:1">複製金額</button></div>
+       <a href="${s.cvs7Link}" target="_blank" rel="noopener" class="btn block" style="display:block;text-align:center;text-decoration:none">🏪 開啟賣貨便賣場</a>`
+     :`<div class="notice" style="margin:0 0 12px"><b>還差一步：請用 LINE 通知我們</b><br>我們會依這張訂單建立專屬的好賣+ 購買連結，用 LINE 傳給你，你再選取貨門市付款（運費取貨時另付）。</div>
+       <a href="${lineUrl2}" class="btn green block" style="display:block;text-align:center;text-decoration:none">💬 用 LINE 傳送訂單</a>`}
+     <button class="btn ghost block" style="margin-top:10px" data-act="done">繼續逛逛</button>`);
+    try{CFG=await loadConfig()}catch(_){}render();return}
   openSheet(`<div class="ok"><div class="big">🎉</div><h3 style="font-family:var(--serif);color:var(--cocoa);margin:4px 0">訂單已送出</h3><div class="small">訂單編號</div><div class="oid">${r.id}</div></div>
    <div class="card"><div class="sum"><span>出貨日</span><b>${md(payload.date)}（${WK[wdOf(payload.date)]}）${payload.method}</b></div><div class="sum"><span>總計</span><b>${money(r.total)}</b></div><div class="sum t"><span>請轉帳</span><span class="price">${money(r.pay)}</span></div></div>
    <div class="card"><div class="small">匯款資訊</div><div style="margin:4px 0 8px;font-weight:700">${s.bankInfo}</div><button class="btn ghost" data-act="copy" data-t="${encodeURIComponent(s.bankInfo)}" style="padding:6px 14px;font-size:13px">複製帳號</button></div>
