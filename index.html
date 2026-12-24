@@ -127,7 +127,7 @@ const DEMO_CFG = {
     cutoffDay:5, cutoffTime:'23:59', shipDays:[6,0], weeksAhead:2, closed:['2026-12-26'], dayCap:12,
     paused:false, pauseMsg:'本週暫停接單，下週見！',
     pickup:'新竹市東區（訂單成立後私訊告知地址）', pickupTime:'13:00–18:00',
-    shipFeeAmb:100, shipFeeCold:180, shipFeeFrozen:220, freeShip:1500, depositRate:1, cvs7Link:'https://myship.7-11.com.tw/', cvsFamiLink:'', cvsExpress:true, shipFeeExpAmb:60, shipFeeExpFrozen:150,
+    shipFeeAmb:100, shipFeeCold:180, shipFeeFrozen:220, freeShip:1500, depositRate:1, cvs7Link:'https://myship.7-11.com.tw/', cvsFamiLink:'', cvsExpress:true, pickupOn:true, deliveryOn:true, shipFeeExpAmb:60, shipFeeExpFrozen:150,
     bankInfo:'（示範）中華郵政 700｜帳號 0000-000-000000｜戶名 王小明',
     oaId:'@yourshop', notice:'週五 23:59 截單，週六、日出貨／自取。轉帳後請回傳末五碼，完成付款才算訂單成立。'
   },
@@ -329,6 +329,8 @@ function checkoutHTML(){
   if(coolAny&&isCvs(cart.method))cart.method='自取';
   const chilledAny=cart.lines.some(l=>P[l.id].keep.startsWith('冷藏'));
   if(cart.method===EXPRESS&&(!s.cvsExpress||chilledAny))cart.method='自取';
+  const pOn=s.pickupOn!==false,dOn=s.deliveryOn!==false;
+  if(cart.method==='自取'&&!pOn||cart.method==='宅配'&&!dOn){cart.method=pOn?'自取':dOn&&!coldOnly?'宅配':(s.cvsExpress&&!chilledAny?EXPRESS:'自取')}
   if((cart.method==='超商取貨（賣貨便）'&&!s.cvs7Link)||(cart.method==='超商取貨（好賣+）'&&!s.cvsFamiLink))cart.method='自取';
   const f=cart.form||{};
   const al=new Set((f.allergy||[]));
@@ -337,8 +339,8 @@ function checkoutHTML(){
   <div class="card"><div class="small" style="margin-bottom:4px">出貨日 <b style="color:var(--cocoa)">${md(cart.date)}（${WK[wdOf(cart.date)]}）</b>・截單 ${(()=>{const b=BATCHES.find(x=>x.key===cart.batch);return b?fmtCut(b):''})()}</div>
    ${cart.lines.map((l,i)=>{const p=P[l.id],sp=p.specs.find(x=>x.n===l.spec);const left=remaining(l.id,cart.batch)-inCart(l.id);return `<div class="ln"><div class="g"><b>${p.name}</b><div class="small">${l.spec}｜${money(sp.p)}</div></div><div class="step"><button data-dec="${i}">−</button><span>${l.qty}</span><button data-inc="${i}" ${left<=0?'disabled':''}>＋</button></div><div style="width:64px;text-align:right" class="price">${money(sp.p*l.qty)}</div></div>`}).join('')}</div>
   <div class="card"><div class="f">取貨方式<div class="radios">
-   <label class="${cart.method==='自取'?'on':''}"><input type="radio" name="m" value="自取" ${cart.method==='自取'?'checked':''}>🏠 自取<div class="small">${s.pickup}<br>${s.pickupTime||''}</div></label>
-   <label class="${cart.method==='宅配'?'on':''} ${coldOnly?'off':''}"><input type="radio" name="m" value="宅配" ${cart.method==='宅配'?'checked':''} ${coldOnly?'disabled':''}>🚚 宅配<div class="small">${coldOnly?'購物車含限自取品項':`常溫 ${money(s.shipFeeAmb)}／冷藏 ${money(s.shipFeeCold)}${cart.lines.some(l=>P[l.id].keep.startsWith('冷凍'))?`／冷凍 ${money(s.shipFeeFrozen)}`:''}${s.freeShip>0?`<br>滿 ${money(s.freeShip)} 免運`:''}`}</div></label>
+   <label class="${cart.method==='自取'?'on':''}" ${pOn?'':'style="display:none"'}><input type="radio" name="m" value="自取" ${cart.method==='自取'?'checked':''} ${pOn?'':'disabled'}>🏠 自取<div class="small">${s.pickup}<br>${s.pickupTime||''}</div></label>
+   <label class="${cart.method==='宅配'?'on':''} ${coldOnly?'off':''}" ${dOn?'':'style="display:none"'}><input type="radio" name="m" value="宅配" ${cart.method==='宅配'?'checked':''} ${coldOnly||!dOn?'disabled':''}>🚚 宅配<div class="small">${coldOnly?'購物車含限自取品項':`常溫 ${money(s.shipFeeAmb)}／冷藏 ${money(s.shipFeeCold)}${cart.lines.some(l=>P[l.id].keep.startsWith('冷凍'))?`／冷凍 ${money(s.shipFeeFrozen)}`:''}${s.freeShip>0?`<br>滿 ${money(s.freeShip)} 免運`:''}`}</div></label>
    ${s.cvs7Link?`<label class="${cart.method==='超商取貨（賣貨便）'?'on':''} ${coolAny?'off':''}"><input type="radio" name="m" value="超商取貨（賣貨便）" ${cart.method==='超商取貨（賣貨便）'?'checked':''} ${coolAny?'disabled':''}>🏪 7-11 賣貨便<div class="small">${coolAny?'冷藏／冷凍品項不適用':'送出後到賣貨便填單付款<br>運費 38 元取貨時另付'}</div></label>`:''}
    ${s.cvsFamiLink?`<label class="${cart.method==='超商取貨（好賣+）'?'on':''} ${coolAny?'off':''}"><input type="radio" name="m" value="超商取貨（好賣+）" ${cart.method==='超商取貨（好賣+）'?'checked':''} ${coolAny?'disabled':''}>🏪 全家 好賣+<div class="small">${coolAny?'冷藏／冷凍品項不適用':'我們會傳專屬購買連結給你<br>運費取貨時另付'}</div></label>`:''}
    ${s.cvsExpress?`<label class="${cart.method===EXPRESS?'on':''} ${chilledAny?'off':''}"><input type="radio" name="m" value="${EXPRESS}" ${cart.method===EXPRESS?'checked':''} ${chilledAny?'disabled':''}>🏪 7-11 交貨便<div class="small">${chilledAny?'冷藏品項不適用':`選門市取貨，常溫 ${money(s.shipFeeExpAmb??60)}${cart.lines.some(l=>P[l.id].keep.startsWith('冷凍'))?`／冷凍 ${money(s.shipFeeExpFrozen??150)}`:''}${s.freeShip>0?`，滿 ${money(s.freeShip)} 免運`:''}`}</div></label>`:''}</div></div>
@@ -358,7 +360,7 @@ function checkoutHTML(){
 }
 /* ---------------- 7-11 取件門市選擇（清單 stores711.json 與本頁放在一起） ---------------- */
 let STORES=null,STORES_ERR=false,STORES_FLAT=null;
-function loadStores(){if(STORES||STORES_ERR===2)return;STORES_ERR=2;fetch('stores711.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{STORES=j;STORES_FLAT=[];Object.entries(j).forEach(([c,ds])=>Object.entries(ds).forEach(([d,ar])=>ar.forEach(x=>STORES_FLAT.push({c,d,no:x[0],name:x[1],addr:x[2],pause:x[3]||'',st:x[4]||''}))));STORES_ERR=false;spRefresh()}).catch(()=>{STORES_ERR=true;spRefresh()})}
+function loadStores(){if(STORES||STORES_ERR!==false)return;STORES_ERR='loading';fetch('stores711.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{STORES=j;STORES_FLAT=[];Object.entries(j).forEach(([c,ds])=>Object.entries(ds).forEach(([d,ar])=>ar.forEach(x=>STORES_FLAT.push({c,d,no:x[0],name:x[1],addr:x[2],pause:x[3]||'',st:x[4]||''}))));STORES_ERR=false;spRefresh()}).catch(e=>{STORES_ERR='fail:'+(e&&e.message||'讀取失敗');spRefresh()})}
 function spOpt(x,sel){const dead=!!x.st;return`<button type="button" class="spb${sel&&!dead?' on':''}${dead?' off':''}" data-spb="${x.no}" ${dead?'disabled':''}><b>${esc(x.name)}門市</b>（${x.no}）<span class="small" style="display:block">${esc(x.addr||'')}</span>${dead?`<span class="small" style="display:block;color:#b3402e">⛔ 目前無法取件（門市暫停或已關閉），請改選其他門市</span>`:''}${x.pause&&!dead?`<span class="small" style="display:block;color:#b3402e">⚠ 暫不配送 ${pauseTxt(x.pause)}</span>`:''}</button>`}
 function pauseTxt(p){const[a,b]=p.split('~');return a===b?a.slice(5).replace('-','/'):a.slice(5).replace('-','/')+'～'+b.slice(5).replace('-','/')}
 function pauseHit(p,date){if(!p||!date)return false;const[a,b]=p.split('~');const nx=addDays(date,1);return !(nx<a||date>b)}
@@ -369,7 +371,7 @@ function spList(f){const q=String(f.sq||'').trim();let L=[];
   else if(f.sc&&f.sd&&STORES[f.sc]&&STORES[f.sc][f.sd])L=STORES[f.sc][f.sd].map(x=>({c:f.sc,d:f.sd,no:x[0],name:x[1],addr:x[2],pause:x[3]||'',st:x[4]||''}));
   return L}
 function spHTML(f){loadStores();
-  if(STORES_ERR===true)return'<div class="warn">門市清單載入失敗，請重新整理頁面再試一次。</div>';
+  if(String(STORES_ERR).startsWith('fail'))return`<div class="warn">門市清單載入失敗（${esc(String(STORES_ERR).slice(5))}）。<br><button type="button" class="btn sm" data-sp="retry" style="margin-top:6px">重試</button><div class="small" style="margin-top:6px">店家請確認 stores711.json 已上傳到和 index.html 同一個資料夾。</div></div>`;
   if(!STORES)return'<div class="small">門市清單載入中…</div>';
   const cities=Object.keys(STORES),dists=f.sc&&STORES[f.sc]?Object.keys(STORES[f.sc]):[];const L=spList(f);
   return`<input class="inp" data-sp="q" type="search" value="${esc(f.sq||'')}" placeholder="🔍 打字搜尋：門市名稱／店號／路名（例：百建、211147）" autocomplete="off" style="margin-bottom:8px">
@@ -480,7 +482,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-date
    ・工作室同時處理堅果、麩質、奶、蛋，嚴重過敏者請先私訊詢問。</div>`);return}
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.sp==='q'&&STORES){const f=cart.form=cart.form||{};f.sq=t.value;const L=spList(f);const s=$('spsel');if(s)s.innerHTML=L.length?L.map(x=>spOpt(x,x.no===f.sno)).join(''):spEmpty(f)}});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-spb]');if(!b||!STORES)return;const x=spInfo(b.dataset.spb);if(!x||x.st)return;const f=readForm();f.sno=x.no;f.sname=x.name;f.saddr=x.addr;f.sc=x.c;f.sd=x.d;saveCart();document.querySelectorAll('.spb').forEach(el=>el.classList.toggle('on',el===b));const c=$('spchosen');if(c)c.innerHTML=`已選：<b>${esc(x.name)}門市（${x.no}）</b><br>${esc(x.addr||'')}`});
+document.addEventListener('click',e=>{if(e.target.dataset&&e.target.dataset.sp==='retry'){STORES_ERR=false;loadStores();spRefresh();return}const b=e.target.closest('[data-spb]');if(!b||!STORES)return;const x=spInfo(b.dataset.spb);if(!x||x.st)return;const f=readForm();f.sno=x.no;f.sname=x.name;f.saddr=x.addr;f.sc=x.c;f.sd=x.d;saveCart();document.querySelectorAll('.spb').forEach(el=>el.classList.toggle('on',el===b));const c=$('spchosen');if(c)c.innerHTML=`已選：<b>${esc(x.name)}門市（${x.no}）</b><br>${esc(x.addr||'')}`});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset&&t.dataset.sp&&t.dataset.sp!=='q'&&STORES){const f=readForm();
     if(t.dataset.sp==='c'){f.sc=t.value;f.sd='';f.sq='';saveCart();spRefresh();return}
