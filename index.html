@@ -126,7 +126,7 @@ const DEMO_CFG = {
     cutoffDay:5, cutoffTime:'23:59', shipDays:[6,0], weeksAhead:2, closed:['2026-12-26'], dayCap:12,
     paused:false, pauseMsg:'本週暫停接單，下週見！',
     pickup:'新竹市東區（訂單成立後私訊告知地址）', pickupTime:'13:00–18:00',
-    shipFeeAmb:100, shipFeeCold:180, shipFeeFrozen:220, freeShip:1500, depositRate:1, cvs7Link:'https://myship.7-11.com.tw/', cvsFamiLink:'',
+    shipFeeAmb:100, shipFeeCold:180, shipFeeFrozen:220, freeShip:1500, depositRate:1, cvs7Link:'https://myship.7-11.com.tw/', cvsFamiLink:'', cvsExpress:true, shipFeeExpAmb:60, shipFeeExpFrozen:150,
     bankInfo:'（示範）中華郵政 700｜帳號 0000-000-000000｜戶名 王小明',
     oaId:'@yourshop', notice:'週五 23:59 截單，週六、日出貨／自取。轉帳後請回傳末五碼，完成付款才算訂單成立。'
   },
@@ -225,10 +225,13 @@ function lookupHTML(res,f){const orders=res&&res.ok?res.orders:null;
    <div class="small muted" style="margin-top:4px">${STNOTE[o.status]||''}</div></div>`).join('')+'<div class="small" style="text-align:center;margin-top:6px">最多顯示最近 30 筆</div>':''}`}
 /* ---------------- 計價與驗證（後台 Apps Script 也會再驗一次） ---------------- */
 function pmap(cfg){return Object.fromEntries(cfg.products.map(p=>[p.id,p]))}
+const EXPRESS='7-11 交貨便';
+const esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const isCvs=m=>String(m||'').startsWith('超商取貨');
 function calc(items,method,cfg){const s=cfg.settings,P=pmap(cfg);
   const sub=items.reduce((a,i)=>{const p=P[i.id];const sp=p.specs.find(x=>x.n===i.spec)||p.specs[0];return a+sp.p*i.qty},0);
   let ship=0;if(method==='宅配'){const fz=items.some(i=>P[i.id].keep.startsWith('冷凍')),cold=items.some(i=>P[i.id].keep.startsWith('冷藏'));ship=fz?(s.shipFeeFrozen??s.shipFeeCold):cold?s.shipFeeCold:s.shipFeeAmb;if(s.freeShip>0&&sub>=s.freeShip)ship=0}
+  if(method===EXPRESS){ship=items.some(i=>P[i.id].keep.startsWith('冷凍'))?(s.shipFeeExpFrozen??150):(s.shipFeeExpAmb??60);if(s.freeShip>0&&sub>=s.freeShip)ship=0}
   const total=sub+ship;return{sub,ship,total,pay:isCvs(method)?total:Math.round(total*(s.depositRate||1))}}
 function remaining(pid,batch){const p=pmap(CFG)[pid];const sold=(CFG.sold[batch]||{})[pid]||0;return Math.max(0,p.limit-sold)}
 function inCart(pid){return cart.lines.filter(l=>l.id===pid).reduce((a,l)=>a+l.qty,0)}
@@ -251,6 +254,7 @@ function validate(pl,cfg){const s=cfg.settings,P=pmap(cfg);
     const left=p.limit-((cfg.sold[pl.batch]||{})[id]||0);if(q>left)return`${p.name} 本批只剩 ${Math.max(0,left)} 份`;}
   if(pl.method==='宅配'&&pl.items.some(i=>P[i.id].keep==='冷藏限自取'))return'購物車有限自取的冷藏品項，無法宅配';
   if(isCvs(pl.method)&&pl.items.some(i=>P[i.id].keep.startsWith('冷')))return'冷藏／冷凍品項無法使用超商取貨，請改選自取或宅配';
+  if(pl.method===EXPRESS&&pl.items.some(i=>P[i.id].keep.startsWith('冷藏')))return'冷藏品項無法使用 7-11 交貨便，請改選自取或宅配';
   return'';}
 
 /* ---------------- 狀態與畫面 ---------------- */
@@ -322,6 +326,8 @@ function checkoutHTML(){
   const coolAny=cart.lines.some(l=>P[l.id].keep.startsWith('冷'));
   if(coldOnly&&cart.method==='宅配')cart.method='自取';
   if(coolAny&&isCvs(cart.method))cart.method='自取';
+  const chilledAny=cart.lines.some(l=>P[l.id].keep.startsWith('冷藏'));
+  if(cart.method===EXPRESS&&(!s.cvsExpress||chilledAny))cart.method='自取';
   if((cart.method==='超商取貨（賣貨便）'&&!s.cvs7Link)||(cart.method==='超商取貨（好賣+）'&&!s.cvsFamiLink))cart.method='自取';
   const f=cart.form||{};
   const al=new Set((f.allergy||[]));
@@ -333,10 +339,12 @@ function checkoutHTML(){
    <label class="${cart.method==='自取'?'on':''}"><input type="radio" name="m" value="自取" ${cart.method==='自取'?'checked':''}>🏠 自取<div class="small">${s.pickup}<br>${s.pickupTime||''}</div></label>
    <label class="${cart.method==='宅配'?'on':''} ${coldOnly?'off':''}"><input type="radio" name="m" value="宅配" ${cart.method==='宅配'?'checked':''} ${coldOnly?'disabled':''}>🚚 宅配<div class="small">${coldOnly?'購物車含限自取品項':`常溫 ${money(s.shipFeeAmb)}／冷藏 ${money(s.shipFeeCold)}${cart.lines.some(l=>P[l.id].keep.startsWith('冷凍'))?`／冷凍 ${money(s.shipFeeFrozen)}`:''}${s.freeShip>0?`<br>滿 ${money(s.freeShip)} 免運`:''}`}</div></label>
    ${s.cvs7Link?`<label class="${cart.method==='超商取貨（賣貨便）'?'on':''} ${coolAny?'off':''}"><input type="radio" name="m" value="超商取貨（賣貨便）" ${cart.method==='超商取貨（賣貨便）'?'checked':''} ${coolAny?'disabled':''}>🏪 7-11 賣貨便<div class="small">${coolAny?'冷藏／冷凍品項不適用':'送出後到賣貨便填單付款<br>運費 38 元取貨時另付'}</div></label>`:''}
-   ${s.cvsFamiLink?`<label class="${cart.method==='超商取貨（好賣+）'?'on':''} ${coolAny?'off':''}"><input type="radio" name="m" value="超商取貨（好賣+）" ${cart.method==='超商取貨（好賣+）'?'checked':''} ${coolAny?'disabled':''}>🏪 全家 好賣+<div class="small">${coolAny?'冷藏／冷凍品項不適用':'我們會傳專屬購買連結給你<br>運費取貨時另付'}</div></label>`:''}</div></div>
+   ${s.cvsFamiLink?`<label class="${cart.method==='超商取貨（好賣+）'?'on':''} ${coolAny?'off':''}"><input type="radio" name="m" value="超商取貨（好賣+）" ${cart.method==='超商取貨（好賣+）'?'checked':''} ${coolAny?'disabled':''}>🏪 全家 好賣+<div class="small">${coolAny?'冷藏／冷凍品項不適用':'我們會傳專屬購買連結給你<br>運費取貨時另付'}</div></label>`:''}
+   ${s.cvsExpress?`<label class="${cart.method===EXPRESS?'on':''} ${chilledAny?'off':''}"><input type="radio" name="m" value="${EXPRESS}" ${cart.method===EXPRESS?'checked':''} ${chilledAny?'disabled':''}>🏪 7-11 交貨便<div class="small">${chilledAny?'冷藏品項不適用':`選門市取貨，常溫 ${money(s.shipFeeExpAmb??60)}${cart.lines.some(l=>P[l.id].keep.startsWith('冷凍'))?`／冷凍 ${money(s.shipFeeExpFrozen??150)}`:''}${s.freeShip>0?`，滿 ${money(s.freeShip)} 免運`:''}`}</div></label>`:''}</div></div>
    <label class="f">姓名 <span class="req">*</span><input class="inp" data-f="name" value="${f.name||''}" autocomplete="name"></label>
    <label class="f">手機 <span class="req">*</span><input class="inp" data-f="phone" inputmode="tel" value="${f.phone||''}" placeholder="09xx-xxx-xxx" autocomplete="tel"></label>
    <label class="f">LINE 暱稱 <span class="req">*</span><input class="inp" data-f="line" value="${f.line||''}" placeholder="方便對帳與通知"></label>
+   ${cart.method===EXPRESS?`<label class="f">取件人 mail <span class="req">*</span><input class="inp" data-f="email" type="email" value="${f.email||''}" placeholder="寄件通知用" autocomplete="email"></label><div class="f">取件門市 <span class="req">*</span><div id="sp">${spHTML(f)}</div></div>`:''}
    ${cart.method==='宅配'?`<label class="f">收件地址 <span class="req">*</span><input class="inp" data-f="addr" value="${f.addr||''}" autocomplete="street-address"></label>`:''}
    <div class="f">過敏／不吃的成分<div class="chk">${['堅果','麩質','奶','蛋','酒精'].map(a=>`<label class="${al.has(a)?'on':''}"><input type="checkbox" data-al="${a}" ${al.has(a)?'checked':''}>${a}</label>`).join('')}</div></div>
    ${hit.length?`<div class="warn" style="margin-bottom:10px">⚠ ${hit.map(l=>P[l.id].name).join('、')} 含有您勾選的過敏成分，請確認是否仍要訂購。</div>`:''}
@@ -347,23 +355,41 @@ function checkoutHTML(){
   <div id="err"></div>
   <button class="btn block" data-act="submit">送出訂單 ${money(s.depositRate<1?t.pay:t.total)}</button>`;
 }
+/* ---------------- 7-11 取件門市選擇（清單 stores711.json 與本頁放在一起） ---------------- */
+let STORES=null,STORES_ERR=false,STORES_FLAT=null;
+function loadStores(){if(STORES||STORES_ERR===2)return;STORES_ERR=2;fetch('stores711.json?v=1').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{STORES=j;STORES_FLAT=[];Object.entries(j).forEach(([c,ds])=>Object.entries(ds).forEach(([d,ar])=>ar.forEach(x=>STORES_FLAT.push({c,d,no:x[0],name:x[1],addr:x[2]}))));STORES_ERR=false;spRefresh()}).catch(()=>{STORES_ERR=true;spRefresh()})}
+function spOpt(x,sel){return`<option value="${x.no}" ${sel?'selected':''}>${esc(x.name)}門市（${x.no}）${x.addr?'｜'+esc(x.addr.replace(x.c||'','').replace(x.d||'','')):''}</option>`}
+function spList(f){const q=String(f.sq||'').trim();let L=[];
+  if(q){const k=q.toLowerCase();L=STORES_FLAT.filter(x=>x.no.startsWith(k)||x.name.toLowerCase().includes(k)||x.addr.toLowerCase().includes(k)).slice(0,60)}
+  else if(f.sc&&f.sd&&STORES[f.sc]&&STORES[f.sc][f.sd])L=STORES[f.sc][f.sd].map(x=>({c:f.sc,d:f.sd,no:x[0],name:x[1],addr:x[2]}));
+  return L}
+function spHTML(f){loadStores();
+  if(STORES_ERR===true)return'<div class="warn">門市清單載入失敗，請重新整理頁面再試一次。</div>';
+  if(!STORES)return'<div class="small">門市清單載入中…</div>';
+  const cities=Object.keys(STORES),dists=f.sc&&STORES[f.sc]?Object.keys(STORES[f.sc]):[];const L=spList(f);
+  return`<input class="inp" data-sp="q" value="${esc(f.sq||'')}" placeholder="搜尋門市名稱／店號／路名（例：百建、211147）" style="margin-bottom:8px">
+  <div style="display:flex;gap:8px;margin-bottom:8px"><select class="inp" data-sp="c"><option value="">縣市</option>${cities.map(c=>`<option ${f.sc===c?'selected':''}>${c}</option>`).join('')}</select><select class="inp" data-sp="d"><option value="">區</option>${dists.map(d=>`<option ${f.sd===d?'selected':''}>${d}</option>`).join('')}</select></div>
+  <select class="inp" data-sp="s" id="spsel" size="${L.length?Math.min(6,L.length+1):1}">${L.length?L.map(x=>spOpt(x,x.no===f.sno)).join(''):`<option value="">${f.sq?'找不到符合的門市':'請先選縣市和區，或用上面搜尋'}</option>`}</select>
+  <div class="small" id="spchosen" style="margin-top:6px">${f.sno?`已選：<b>${esc(f.sname)}門市（${f.sno}）</b><br>${esc(f.saddr||'')}`:'尚未選擇門市'}</div>`}
+function spRefresh(){const e=$('sp');if(e){const f=readForm();e.innerHTML=spHTML(f)}}
+function spInfo(no){return STORES_FLAT.find(x=>x.no===no)}
 function readForm(){const f=cart.form||{};document.querySelectorAll('#sheet [data-f]').forEach(e=>f[e.dataset.f]=e.value.trim());f.allergy=[...document.querySelectorAll('#sheet [data-al]:checked')].map(e=>e.dataset.al);const a=$('agree');if(a)f.agree=a.checked;cart.form=f;saveCart();return f}
 
 async function doSubmit(btn){
   const f=readForm();const err=$('err');
-  const miss=[];if(!f.name)miss.push('姓名');if(!/^09\d{2}-?\d{3}-?\d{3}$/.test(f.phone||''))miss.push('正確手機');if(!f.line)miss.push('LINE 暱稱');if(cart.method==='宅配'&&!f.addr)miss.push('地址');
+  const miss=[];if(!f.name)miss.push('姓名');if(!/^09\d{2}-?\d{3}-?\d{3}$/.test(f.phone||''))miss.push('正確手機');if(!f.line)miss.push('LINE 暱稱');if(cart.method==='宅配'&&!f.addr)miss.push('地址');if(cart.method===EXPRESS){if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email||''))miss.push('正確的 mail');if(!f.sno)miss.push('取件門市')}
   if(miss.length){err.innerHTML=`<div class="warn" style="margin-bottom:10px">請填寫：${miss.join('、')}</div>`;return}
   if(!f.agree){err.innerHTML='<div class="warn" style="margin-bottom:10px">請勾選同意訂購須知</div>';return}
   btn.disabled=true;btn.textContent='送出中…';
-  const payload={batch:cart.batch,date:cart.date,method:cart.method,items:cart.lines.map(l=>({id:l.id,spec:l.spec,qty:l.qty})),name:f.name,phone:f.phone,line:f.line,addr:cart.method==='宅配'?f.addr:'',allergy:f.allergy.join('、'),note:f.note||''};
+  const payload={batch:cart.batch,date:cart.date,method:cart.method,items:cart.lines.map(l=>({id:l.id,spec:l.spec,qty:l.qty})),name:f.name,phone:f.phone,line:f.line,addr:cart.method==='宅配'?f.addr:'',email:cart.method===EXPRESS?f.email:'',store:cart.method===EXPRESS?{no:f.sno,name:f.sname}:undefined,allergy:f.allergy.join('、'),note:f.note||''};
   let r;try{r=await submitOrder(payload)}catch(e){r={ok:false,msg:'網路錯誤，請再試一次'}}
   if(!r.ok){err.innerHTML=`<div class="warn" style="margin-bottom:10px">${r.msg}</div>`;btn.disabled=false;btn.textContent='再試一次';
     try{CFG=await loadConfig();BATCHES=batchesOf(CFG)}catch(_){}return}
   const s=CFG.settings,P=pmap(CFG);
   const itemsTxt=payload.items.map(i=>`${P[i.id].name}（${i.spec}）×${i.qty}`).join('\n');
-  const msg=`【${s.shop} 訂單】\n訂單編號：${r.id}\n出貨日：${md(cart.date)}（${WK[wdOf(cart.date)]}）${cart.method}\n${itemsTxt}\n應付：${money(r.pay)}\n姓名：${f.name}\n轉帳末五碼：`;
+  const msg=`【${s.shop} 訂單】\n訂單編號：${r.id}\n出貨日：${md(cart.date)}（${WK[wdOf(cart.date)]}）${cart.method}\n${itemsTxt}\n應付：${money(r.pay)}\n姓名：${f.name}${cart.method===EXPRESS?`\n取件門市：${f.sname}門市（${f.sno}）`:''}\n轉帳末五碼：`;
   const lineUrl=`https://line.me/R/oaMessage/${encodeURIComponent(s.oaId)}/?${encodeURIComponent(msg)}`;
-  cart={batch:cart.batch,date:cart.date,lines:[],method:cart.method,form:{name:f.name,phone:f.phone,line:f.line,addr:f.addr,allergy:f.allergy}};saveCart();
+  cart={batch:cart.batch,date:cart.date,lines:[],method:cart.method,form:{name:f.name,phone:f.phone,line:f.line,addr:f.addr,email:f.email,sc:f.sc,sd:f.sd,sno:f.sno,sname:f.sname,saddr:f.saddr,allergy:f.allergy}};saveCart();
   if(isCvs(payload.method)){const is7=payload.method==='超商取貨（賣貨便）';
     const msg2=`【${s.shop} 訂單】\n訂單編號：${r.id}\n取貨方式：${payload.method}\n出貨日：${md(cart.date)}\n${itemsTxt}\n商品金額（不含運費）：${money(r.total)}\n姓名：${f.name}`;
     const lineUrl2=`https://line.me/R/oaMessage/${encodeURIComponent(s.oaId)}/?${encodeURIComponent(msg2)}`;
@@ -448,7 +474,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-date
    ・手作甜點無添加防腐劑，請依標示保存並盡早食用。<br>
    ・工作室同時處理堅果、麩質、奶、蛋，嚴重過敏者請先私訊詢問。</div>`);return}
 });
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.sp==='q'&&STORES){const f=cart.form=cart.form||{};f.sq=t.value;const L=spList(f);const s=$('spsel');if(s){s.size=L.length?Math.min(6,L.length+1):1;s.innerHTML=L.length?L.map(x=>spOpt(x,x.no===f.sno)).join(''):`<option value="">${f.sq?'找不到符合的門市':'請先選縣市和區，或用上面搜尋'}</option>`}}});
 document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset&&t.dataset.sp&&t.dataset.sp!=='q'&&STORES){const f=readForm();
+    if(t.dataset.sp==='c'){f.sc=t.value;f.sd='';f.sq='';saveCart();spRefresh();return}
+    if(t.dataset.sp==='d'){f.sd=t.value;f.sq='';saveCart();spRefresh();return}
+    if(t.dataset.sp==='s'){const x=spInfo(t.value);if(x){f.sno=x.no;f.sname=x.name;f.saddr=x.addr;f.sc=x.c;f.sd=x.d;saveCart();const c=$('spchosen');if(c)c.innerHTML=`已選：<b>${esc(x.name)}門市（${x.no}）</b><br>${esc(x.addr||'')}`}return}}
   if(t.name==='m'){readForm();cart.method=t.value;saveCart();openSheet(checkoutHTML());renderBar()}
   if(t.dataset.al!==undefined){readForm();openSheet(checkoutHTML())}
   if(t.classList.contains('a_sd'))t.parentElement.classList.toggle('on',t.checked);
